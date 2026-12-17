@@ -2,6 +2,7 @@
 #include "bus.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <nng/protocol/pubsub0/pub.h>
 #include <nng/protocol/pubsub0/sub.h>
@@ -29,6 +30,21 @@ static int listen_all(nng_socket sock, const char* urls) {
     return 0;
 }
 
+enum { QUEUE_LEN_DEFAULT = 1024, QUEUE_LEN_MAX = 8192 /* NNG's limit */ };
+
+int bus_size_queues(nng_socket s) {
+    const char* v = getenv("MESH_QUEUE_LEN");
+    int n = v ? atoi(v) : 0;
+    if (n <= 0) n = QUEUE_LEN_DEFAULT;
+    if (n > QUEUE_LEN_MAX) n = QUEUE_LEN_MAX;
+    /* A pub socket has no receive queue and a sub socket no send queue. */
+    int rc = nng_socket_set_int(s, NNG_OPT_SENDBUF, n);
+    if (rc != 0 && rc != NNG_ENOTSUP) return rc;
+    rc = nng_socket_set_int(s, NNG_OPT_RECVBUF, n);
+    if (rc != 0 && rc != NNG_ENOTSUP) return rc;
+    return 0;
+}
+
 int bus_open(bus_t* b, const char* sub_binds, const char* pub_binds) {
     int rc;
     if ((rc = nng_sub0_open(&b->sub)) != 0) return rc;
@@ -36,7 +52,9 @@ int bus_open(bus_t* b, const char* sub_binds, const char* pub_binds) {
         nng_close(b->sub);
         return rc;
     }
-    if ((rc = nng_socket_set(b->sub, NNG_OPT_SUB_SUBSCRIBE, "", 0)) != 0 ||
+    if ((rc = bus_size_queues(b->sub)) != 0 ||
+        (rc = bus_size_queues(b->pub)) != 0 ||
+        (rc = nng_socket_set(b->sub, NNG_OPT_SUB_SUBSCRIBE, "", 0)) != 0 ||
         (rc = nng_socket_set_ms(b->sub, NNG_OPT_RECVTIMEO, 100)) != 0 ||
         (rc = listen_all(b->sub, sub_binds)) != 0 ||
         (rc = listen_all(b->pub, pub_binds)) != 0) {

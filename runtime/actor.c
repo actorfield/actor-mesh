@@ -326,8 +326,8 @@ static int dial_retry(nng_socket s, const char* url, const char* what) {
 static int nng_setup(void) {
     int rc;
 
-    if ((rc = nng_pub0_open(&nng_pub)) != 0) {
-        fprintf(stderr, "[actor] nng_pub0_open: %s\n", nng_strerror(rc));
+    if ((rc = nng_pub0_open(&nng_pub)) != 0 || (rc = bus_size_queues(nng_pub)) != 0) {
+        fprintf(stderr, "[actor] pub: %s\n", nng_strerror(rc));
         return -1;
     }
     if (dial_retry(nng_pub, cfg.bus_pub, "pub") < 0) return -1;
@@ -339,8 +339,10 @@ static int nng_setup(void) {
      * with no stopper thread, a 100ms timeout is how it notices g_stop. */
     for (int i = 0; i < g_nlanes; i++) {
         lane_t* l = &g_lanes[i];
-        if ((rc = nng_sub0_open(&l->sub)) != 0) {
-            fprintf(stderr, "[actor] nng_sub0_open: %s\n", nng_strerror(rc));
+        /* Sized: a lane is read only between tuples, so a burst waits here
+           while its worker runs a handler. */
+        if ((rc = nng_sub0_open(&l->sub)) != 0 || (rc = bus_size_queues(l->sub)) != 0) {
+            fprintf(stderr, "[actor] sub: %s\n", nng_strerror(rc));
             return -1;
         }
         if (dial_retry(l->sub, cfg.bus_sub, "sub") < 0) return -1;
