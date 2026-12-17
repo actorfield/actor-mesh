@@ -81,9 +81,23 @@ ACTOR_BUS_PUB=tcp://127.0.0.1:5557 \
 ./bin/pub my_topic "hello"
 ```
 
+### Queue size
+
+Pub/sub drops what doesn't fit in a queue, and says nothing. Every bus socket,
+in `mesh-proxy` and in an actor, holds `MESH_QUEUE_LEN` frames each way per
+connection: 1024 by default, at most 8192 (NNG's limit). NNG's own default is
+16, less than one burst of requests from a page load. Raise it if a sender
+publishes more than that at once, faster than a subscriber reads.
+
+A queue counts frames, not bytes. A subscriber that stops reading can hold up
+to `MESH_QUEUE_LEN` × its largest frame per socket, and an actor has one sub
+socket per lane, so keep that within the container's memory limit before
+raising it.
+
 ## Tests
 
 ```sh
+make test-bus                # a burst through the forwarder arrives whole
 make test-mesh               # 10/10 — proxy, actor, handler contract, TTL
 
 make test-concurrency        # ACTOR_CONCURRENCY and child reaping

@@ -83,7 +83,7 @@ ifneq ($(TARGET),native)
   CFLAGS  += -target $(TARGET)
 endif
 
-.PHONY: all actor mesh-proxy clean test-mesh test-concurrency test-isolation linux-arm64 macos-x64 macos-arm64 windows-x64
+.PHONY: all actor mesh-proxy clean test-bus test-mesh test-concurrency test-isolation linux-arm64 macos-x64 macos-arm64 windows-x64
 
 all: actor mesh-proxy actor-confine
 
@@ -100,6 +100,12 @@ mesh-proxy: proxy/proxy.c runtime/bus.c runtime/bus.h | bin/
 # No $(LIBS): this links the isolation unit alone and never touches nng.
 actor-confine: tools/actor-confine.c runtime/actor_isolation.c runtime/actor_isolation.h | bin/
 	$(CC) $(CFLAGS) $(LDFLAGS) tools/actor-confine.c runtime/actor_isolation.c -o bin/actor-confine
+
+# A burst through the forwarder arrives whole (#15). Needs only nng, so it
+# runs on macOS too.
+test-bus: tests/test-bus.c runtime/bus.c runtime/bus.h | bin/
+	$(CC) $(CFLAGS) $(LDFLAGS) tests/test-bus.c runtime/bus.c $(NNG_LIBS) -lpthread -o bin/test-bus
+	./bin/test-bus
 
 # Core mesh tests.
 test-mesh: actor mesh-proxy tests/test-mesh.c | bin/

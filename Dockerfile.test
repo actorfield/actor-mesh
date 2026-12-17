@@ -31,5 +31,6 @@ RUN mkdir -p bin && \
     gcc -Wall -Wextra -O2 -std=c11 -Iruntime proxy/proxy.c runtime/bus.c -lnng -llmdb -o bin/mesh-proxy && \
     gcc -Wall -Wextra -O2 -std=c11 -Iruntime tests/test-isolation.c -lnng -o bin/test-isolation && \
     gcc -Wall -Wextra -O2 -std=c11 tests/test-concurrency.c -lnng -o bin/test-concurrency && \
-    gcc -Wall -Wextra -O2 -std=c11 tests/test-mesh.c -lnng -o bin/test-mesh
+    gcc -Wall -Wextra -O2 -std=c11 tests/test-mesh.c -lnng -o bin/test-mesh && \
+    gcc -Wall -Wextra -O2 -std=c11 -Iruntime tests/test-bus.c runtime/bus.c -lnng -lpthread -o bin/test-bus
 CMD ["/bin/sh"]
