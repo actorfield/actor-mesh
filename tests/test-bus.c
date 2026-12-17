@@ -86,6 +86,8 @@ int main(void) {
     CHECK(sendbuf_with("64") == 64, "MESH_QUEUE_LEN sets them");
     CHECK(sendbuf_with("100000") == 8192, "and is held to NNG's 8192");
     CHECK(sendbuf_with("junk") == 1024, "a bad value keeps the default");
+    CHECK(sendbuf_with("1024abc") == 1024 && sendbuf_with("512abc") == 1024, "so does a number with junk after it");
+    CHECK(sendbuf_with("99999999999999999999999") == 8192, "and an out-of-range one is held to the limit");
     unsetenv("MESH_QUEUE_LEN");
 
     bus_t bus;

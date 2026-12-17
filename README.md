@@ -89,6 +89,11 @@ connection: 1024 by default, at most 8192 (NNG's limit). NNG's own default is
 16, less than one burst of requests from a page load. Raise it if a sender
 publishes more than that at once, faster than a subscriber reads.
 
+A queue counts frames, not bytes. A subscriber that stops reading can hold up
+to `MESH_QUEUE_LEN` × its largest frame per socket, and an actor has one sub
+socket per lane, so keep that within the container's memory limit before
+raising it.
+
 ## Tests
 
 ```sh

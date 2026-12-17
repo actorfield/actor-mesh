@@ -34,13 +34,16 @@ enum { QUEUE_LEN_DEFAULT = 1024, QUEUE_LEN_MAX = 8192 /* NNG's limit */ };
 
 int bus_size_queues(nng_socket s) {
     const char* v = getenv("MESH_QUEUE_LEN");
-    int n = v ? atoi(v) : 0;
-    if (n <= 0) n = QUEUE_LEN_DEFAULT;
+    char*       end = NULL;
+    long        n = v ? strtol(v, &end, 10) : 0;
+    /* Only a whole positive number counts; "1024abc" keeps the default. An
+       out-of-range one comes back as LONG_MAX and is held to the limit. */
+    if (!v || end == v || *end != '\0' || n <= 0) n = QUEUE_LEN_DEFAULT;
     if (n > QUEUE_LEN_MAX) n = QUEUE_LEN_MAX;
     /* A pub socket has no receive queue and a sub socket no send queue. */
-    int rc = nng_socket_set_int(s, NNG_OPT_SENDBUF, n);
+    int rc = nng_socket_set_int(s, NNG_OPT_SENDBUF, (int)n);
     if (rc != 0 && rc != NNG_ENOTSUP) return rc;
-    rc = nng_socket_set_int(s, NNG_OPT_RECVBUF, n);
+    rc = nng_socket_set_int(s, NNG_OPT_RECVBUF, (int)n);
     if (rc != 0 && rc != NNG_ENOTSUP) return rc;
     return 0;
 }
